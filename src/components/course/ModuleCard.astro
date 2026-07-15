@@ -1,0 +1,28 @@
+---
+import Card from "../ui/Card.astro";
+import Heading from "../ui/Heading.astro";
+
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<Card class:list={["module-card", className]}>
+  <header class="module-card__header">
+    <Heading as="h3">
+      <slot name="title" />
+    </Heading>
+
+    <slot name="meta" />
+  </header>
+
+  <div class="module-card__content">
+    <slot />
+  </div>
+
+  <footer class="module-card__footer">
+    <slot name="footer" />
+  </footer>
+</Card>

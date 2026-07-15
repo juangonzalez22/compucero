@@ -1,0 +1,125 @@
+:root {
+
+  /* ==========================================================
+   *  COLOR
+   * ========================================================== */
+
+  /* Fondo principal de la aplicación */
+  --bg: #111315;
+
+  /* Superficies (cards, navbar, paneles...) */
+  --surface: #1A1D21;
+  --surface-hover: #20242A;
+
+  /* Texto */
+  --text: #F4F5F7;
+  --text-soft: #D5DAE0;
+  --text-muted: #9BA3AE;
+
+  /* Bordes */
+  --border: #30363D;
+  --border-hover: #3D4650;
+
+  /* Color de identidad */
+  --primary: #2D6F91;
+  --primary-hover: #397FA5;
+  --primary-soft: rgba(45,111,145,.12);
+
+  /* Estados */
+
+  --success: #5B9A72;
+  --warning: #D1A34A;
+  --danger: #C25B5B;
+
+
+
+
+
+  /* ==========================================================
+   *  TIPOGRAFÍA
+   * ========================================================== */
+
+  --font-title: "Space Grotesk", sans-serif;
+
+  --font-body:
+    "Atkinson Hyperlegible Next",
+    system-ui,
+    sans-serif;
+
+  --font-code:
+    "JetBrains Mono",
+    monospace;
+
+
+
+
+
+  /* ==========================================================
+   *  TAMAÑOS
+   * ========================================================== */
+
+  --container: 72rem;
+
+  --header-height: 72px;
+
+
+
+
+
+  /* ==========================================================
+   *  ESPACIADO
+   * ========================================================== */
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+
+
+
+
+
+  /* ==========================================================
+   *  RADIOS
+   * ========================================================== */
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+
+
+
+
+  /* ==========================================================
+   *  SOMBRAS
+   * ========================================================== */
+
+  /* En CompuCero las sombras casi no existen */
+
+  --shadow-sm:
+    0 2px 8px rgba(0,0,0,.12);
+
+  --shadow-md:
+    0 8px 24px rgba(0,0,0,.18);
+
+
+
+
+
+  /* ==========================================================
+   *  TRANSICIONES
+   * ========================================================== */
+
+  --transition-fast: 150ms ease;
+
+  --transition:
+    220ms cubic-bezier(.2,.8,.2,1);
+
+}

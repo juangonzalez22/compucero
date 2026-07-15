@@ -1,0 +1,223 @@
+---
+import Layout from "../layouts/Layout.astro";
+import CourseCard from "../components/course/CourseCard.astro"; // ¡Importamos el original!
+import { getCollection } from "astro:content";
+
+const allCourses = await getCollection("courses");
+const allModules = await getCollection("modules");
+const allLessons = await getCollection("lessons");
+
+// Solo pasaremos a JS lo estrictamente necesario para buscar
+const searchData = {
+  courses: allCourses.map(c => ({
+    id: c.data.slug,
+    searchText: `${c.data.title} ${c.data.description} ${c.data.tags.join(" ")}`.toLowerCase()
+  })),
+  modules: allModules.map(m => {
+    const parentCourse = allCourses.find(c => c.data.slug === m.data.course);
+    return {
+      title: m.data.title,
+      courseTitle: parentCourse ? parentCourse.data.title : '',
+      url: parentCourse ? `/${parentCourse.data.slug}/${m.data.slug}` : '#'
+    };
+  }),
+  lessons: allLessons.map(l => {
+    const parentModule = allModules.find(m => m.data.slug === l.data.module);
+    const parentCourse = parentModule ? allCourses.find(c => c.data.slug === parentModule.data.course) : null;
+    return {
+      title: l.data.title,
+      tags: l.data.tags.join(" ").toLowerCase(),
+      moduleTitle: parentModule ? parentModule.data.title : '',
+      courseTitle: parentCourse ? parentCourse.data.title : '',
+      url: (parentCourse && parentModule) ? `/${parentCourse.data.slug}/${parentModule.data.slug}/${l.data.slug}` : '#'
+    };
+  })
+};
+---
+
+<Layout title="Búsqueda Global - CompuCero">
+  <main class="max-w-7xl mx-auto py-16 px-4 md:px-8">
+    
+    <header class="mb-16 text-center">
+      <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-8 tracking-tight">¿Qué quieres aprender hoy?</h1>
+      
+      <div class="max-w-2xl mx-auto relative group">
+        <div class="absolute inset-y-0 left-0 pl-6 flex items-center pointer-events-none">
+          <svg class="w-6 h-6 text-neutral-500 group-focus-within:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <input 
+          type="text" 
+          id="globalSearch" 
+          placeholder="Busca por temas, etiquetas o cursos..." 
+          class="w-full pl-16 pr-6 py-5 text-lg bg-neutral-900/60 border border-neutral-700/80 rounded-2xl focus:border-blue-500 focus:bg-neutral-900 focus:ring-4 focus:ring-blue-500/10 outline-none transition-all text-white placeholder-neutral-500 shadow-inner"
+          autocomplete="off"
+        />
+      </div>
+    </header>
+
+    <div id="initialState" class="text-center py-12 text-neutral-400">
+      <div class="w-20 h-20 mx-auto bg-neutral-900 rounded-full flex items-center justify-center mb-6 border border-neutral-800">
+        <span class="text-3xl opacity-50">⌨️</span>
+      </div>
+      <p class="text-lg font-medium text-neutral-300">Comienza a escribir para explorar el catálogo.</p>
+    </div>
+
+    <div id="resultsContainer" class="hidden flex flex-col gap-12">
+      
+      <section id="section-courses" class="hidden">
+        <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+          <span class="w-1.5 h-6 bg-blue-500 rounded-full inline-block shadow-[0_0_10px_rgba(59,130,246,0.5)]"></span>
+          Cursos Relacionados
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+           {allCourses.map((course) => (
+             <div class="search-course-wrapper hidden" data-course-id={course.data.slug}>
+               <CourseCard 
+                 title={course.data.title}
+                 description={course.data.description}
+                 slug={course.data.slug} 
+                 category={course.data.category}
+                 level={course.data.level}
+                 tags={course.data.tags}
+                 banner={course.data.banner}
+                 icon={course.data.icon}
+               />
+             </div>
+           ))}
+        </div>
+      </section>
+
+      <hr id="divider-1" class="hidden border-neutral-800/80" />
+
+      <section id="section-modules" class="hidden">
+        <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+          <span class="w-1.5 h-6 bg-blue-500/80 rounded-full inline-block"></span>
+          Módulos
+        </h2>
+        <div id="grid-modules" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </section>
+
+      <hr id="divider-2" class="hidden border-neutral-800/80" />
+
+      <section id="section-lessons" class="hidden">
+        <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-3">
+          <span class="w-1.5 h-6 bg-blue-500/60 rounded-full inline-block"></span>
+          Lecciones
+        </h2>
+        <div id="grid-lessons" class="flex flex-col gap-4"></div>
+      </section>
+
+      <div id="noResults" class="hidden text-center py-16">
+        <span class="text-6xl mb-6 block opacity-30">🛸</span>
+        <h3 class="text-2xl font-bold text-white mb-3">No encontramos coincidencias</h3>
+        <p class="text-neutral-500 text-lg">Intenta con otros términos de búsqueda.</p>
+      </div>
+
+    </div>
+  </main>
+</Layout>
+
+<script define:vars={{ searchData }}>
+  document.addEventListener('DOMContentLoaded', () => {
+    const input = document.getElementById('globalSearch');
+    const initialState = document.getElementById('initialState');
+    const resultsContainer = document.getElementById('resultsContainer');
+    const noResults = document.getElementById('noResults');
+    const divider1 = document.getElementById('divider-1');
+    const divider2 = document.getElementById('divider-2');
+
+    const sections = {
+      courses: { container: document.getElementById('section-courses') },
+      modules: { container: document.getElementById('section-modules'), grid: document.getElementById('grid-modules') },
+      lessons: { container: document.getElementById('section-lessons'), grid: document.getElementById('grid-lessons') }
+    };
+
+    // Obtenemos todos los wrappers de las tarjetas de cursos renderizadas
+    const courseCards = document.querySelectorAll('.search-course-wrapper');
+
+    input.addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase().trim();
+
+      if (term.length < 2) {
+        initialState.style.display = 'block';
+        resultsContainer.style.display = 'none';
+        return;
+      }
+
+      initialState.style.display = 'none';
+      resultsContainer.style.display = 'flex';
+
+      // 1. Filtrar Cursos (lógica de ocultar/mostrar elementos HTML existentes)
+      let matchedCoursesCount = 0;
+      const matchedCourseIds = searchData.courses
+        .filter(c => c.searchText.includes(term))
+        .map(c => c.id);
+
+      courseCards.forEach(card => {
+        if (matchedCourseIds.includes(card.dataset.courseId)) {
+          card.style.display = 'block';
+          matchedCoursesCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+      sections.courses.container.style.display = matchedCoursesCount > 0 ? 'block' : 'none';
+
+
+      // 2. Filtrar Módulos
+      const matchedModules = searchData.modules.filter(m => 
+        m.title.toLowerCase().includes(term) || m.courseTitle.toLowerCase().includes(term)
+      );
+
+      if (matchedModules.length > 0) {
+        sections.modules.container.style.display = 'block';
+        sections.modules.grid.innerHTML = matchedModules.map(m => `
+          <a href="${m.url}" class="p-6 border border-neutral-800/80 rounded-2xl hover:border-blue-500/30 hover:bg-neutral-800/50 transition-all bg-neutral-900/40 no-underline group">
+            <p class="text-[0.7rem] font-bold text-neutral-500 mb-1.5 tracking-widest uppercase group-hover:text-blue-400 transition-colors">Curso: ${m.courseTitle}</p>
+            <h3 class="text-xl font-bold text-neutral-200 group-hover:text-white transition-colors">${m.title}</h3>
+          </a>
+        `).join('');
+      } else {
+        sections.modules.container.style.display = 'none';
+      }
+
+      // 3. Filtrar Lecciones
+      const matchedLessons = searchData.lessons.filter(l => 
+        l.title.toLowerCase().includes(term) || l.tags.includes(term) || l.moduleTitle.toLowerCase().includes(term)
+      );
+
+      if (matchedLessons.length > 0) {
+        sections.lessons.container.style.display = 'block';
+        sections.lessons.grid.innerHTML = matchedLessons.map(l => `
+          <a href="${l.url}" class="flex flex-col sm:flex-row sm:items-center justify-between p-5 md:p-6 border border-neutral-800/80 rounded-2xl hover:border-blue-500/30 hover:bg-neutral-800/50 transition-all bg-neutral-900/40 no-underline group gap-4">
+            <div class="flex-1 min-w-0">
+              <h3 class="text-lg font-bold text-neutral-200 group-hover:text-white transition-colors mb-1.5 truncate sm:whitespace-normal">${l.title}</h3>
+              <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-neutral-500">
+                <span class="truncate">Módulo: <span class="text-neutral-400">${l.moduleTitle}</span></span>
+                <span class="hidden sm:inline-block opacity-50">•</span>
+                <span class="truncate">Curso: <span class="text-neutral-400">${l.courseTitle}</span></span>
+              </div>
+            </div>
+            <div class="shrink-0 hidden sm:block">
+              <span class="text-xl text-neutral-600 group-hover:text-blue-400 group-hover:translate-x-1 transition-all inline-block">→</span>
+            </div>
+          </a>
+        `).join('');
+      } else {
+        sections.lessons.container.style.display = 'none';
+      }
+
+      // Control visual general
+      divider1.style.display = (matchedCoursesCount > 0 && (matchedModules.length > 0 || matchedLessons.length > 0)) ? 'block' : 'none';
+      divider2.style.display = (matchedModules.length > 0 && matchedLessons.length > 0) ? 'block' : 'none';
+
+      if (matchedCoursesCount === 0 && matchedModules.length === 0 && matchedLessons.length === 0) {
+        noResults.style.display = 'block';
+      } else {
+        noResults.style.display = 'none';
+      }
+    });
+  });
+</script>

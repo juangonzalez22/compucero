@@ -1,0 +1,14 @@
+title: "Fundamentos de la Computación"
+slug: "curso_fundamentos-de-la-computacion"
+description: "Curso introductorio a lo más básico de la computación, incluyendo conceptos fundamentales y habilidades esenciales."
+order: 1
+icon: "./icon.png"
+banner: "./banner.jpg"
+
+category: "Sistemas"
+level: "Básico"
+tags:
+  - "hardware"
+  - "arquitectura"
+  - "introducción"
+  - "computador"

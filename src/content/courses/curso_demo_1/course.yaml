@@ -1,0 +1,11 @@
+title: "Curso de prueba"
+slug: "curso-demo-1"
+description: "Un curso de ejemplo para probar el framework."
+order: 1
+
+category: "Prueba"
+level: "Básico"
+tags:
+  - "prueba"
+  - "demo"
+  - "ejemplo"

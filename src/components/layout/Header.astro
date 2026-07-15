@@ -1,0 +1,58 @@
+---
+import Container from "../ui/Container.astro";
+---
+
+<header class="header">
+  <Container>
+    <div class="header__inner">
+
+      <a
+        href="/"
+        class="header__brand"
+      >
+        <img
+          src="/logo.png"
+          alt="CompuCero"
+          class="header__logo"
+        />
+
+        <span class="header__name">
+          CompuCero
+        </span>
+      </a>
+
+      <nav
+        class="header__nav"
+        aria-label="Principal"
+      >
+        <a href="/cursos">
+          Cursos
+        </a>
+
+        <button
+          id="lab-toggle"
+          class="header__lab"
+          type="button"
+        >
+          Laboratorio
+        </button>
+      </nav>
+
+    </div>
+  </Container>
+</header>
+
+<script>
+  import { $isOpen } from "../../stores/labStore";
+
+  // Delegamos en document, que nunca se destruye entre navegaciones,
+  // así no importa que el botón #lab-toggle sea un nodo nuevo en cada página.
+  if (!(window as any).__labToggleBound) {
+    (window as any).__labToggleBound = true;
+
+    document.addEventListener("click", (e) => {
+      const target = (e.target as HTMLElement).closest("#lab-toggle");
+      if (target) $isOpen.set(!$isOpen.get());
+    });
+  }
+</script>

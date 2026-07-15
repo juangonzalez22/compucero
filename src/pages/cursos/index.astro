@@ -1,0 +1,169 @@
+
+---
+import Layout from "../../layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import CourseCard from "../../components/course/CourseCard.astro";
+
+// 1. Obtenemos los cursos
+const allCourses = await getCollection("courses");
+
+// 2. Extraemos las categorías únicas de forma dinámica para crear los filtros
+const categories = [...new Set(allCourses.map(course => course.data.category).filter(Boolean))];
+---
+
+<Layout title="Cursos Disponibles - CompuCero">
+  <div class="py-12 max-w-7xl mx-auto px-4">
+
+    <header class="mb-12 text-left">
+
+      <h1
+        class="text-4xl font-black tracking-tight text-white mb-2 animate-hidden"
+        data-animation="fade-up"
+        style="animation-delay: 0ms;"
+      >
+        Explora nuestros Cursos
+      </h1>
+
+      <p
+        class="text-lg text-neutral-400 animate-hidden"
+        data-animation="fade-up"
+        style="animation-delay: 100ms;"
+      >
+        Potencia tus habilidades tecnológicas con rutas de aprendizaje estructuradas.
+      </p>
+
+    </header>
+
+    <div
+      class="mb-8 bg-[#111111] p-3 rounded-2xl border border-neutral-800 shadow-xl flex flex-col md:flex-row gap-4 animate-hidden"
+      data-animation="fade-up"
+      style="animation-delay: 200ms;"
+    >
+
+      <div class="flex-1 relative">
+        <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-neutral-500">
+          🔍
+        </span>
+
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Buscar por nombre, palabra clave o tema..."
+          class="w-full pl-11 pr-4 py-3 bg-neutral-950 border border-neutral-800/60 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-neutral-200 placeholder-neutral-500 transition-all"
+        />
+      </div>
+
+      <select
+        id="categoryFilter"
+        class="bg-neutral-950 border border-neutral-800/60 rounded-xl px-4 py-3 text-neutral-300 font-medium focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer hover:border-neutral-700 transition-colors"
+      >
+        <option value="all">Todas las Categorías</option>
+
+        {categories.map(cat => (
+          <option value={cat}>{cat}</option>
+        ))}
+      </select>
+
+      <select
+        id="levelFilter"
+        class="bg-neutral-950 border border-neutral-800/60 rounded-xl px-4 py-3 text-neutral-300 font-medium focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer hover:border-neutral-700 transition-colors"
+      >
+        <option value="all">Todos los Niveles</option>
+        <option value="Básico">Básico</option>
+        <option value="Intermedio">Intermedio</option>
+        <option value="Avanzado">Avanzado</option>
+      </select>
+
+    </div>
+
+    <div
+      id="courseGrid"
+      class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 animate-hidden"
+      data-animation="fade-up"
+      style="animation-delay: 300ms;"
+    >
+      {allCourses.map((course) => (
+        <CourseCard
+          title={course.data.title}
+          description={course.data.description}
+          slug={course.data.slug}
+          category={course.data.category}
+          level={course.data.level}
+          tags={course.data.tags}
+          banner={course.data.banner}
+          icon={course.data.icon}
+        />
+      ))}
+    </div>
+
+    <div
+      id="noResults"
+      class="hidden text-center py-20 animate-hidden"
+      data-animation="fade-in"
+    >
+      <span class="text-6xl mb-4 block opacity-40">🛸</span>
+      <h3 class="text-2xl font-bold text-neutral-300 mb-2">
+        No encontramos ningún curso
+      </h3>
+      <p class="text-neutral-500">
+        Intenta buscando con otra palabra clave o quitando los filtros.
+      </p>
+    </div>
+
+  </div>
+</Layout>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+    const categoryFilter = document.getElementById('categoryFilter') as HTMLSelectElement;
+    const levelFilter = document.getElementById('levelFilter') as HTMLSelectElement;
+    const cards = document.querySelectorAll('.course-card') as NodeListOf<HTMLElement>;
+    const noResults = document.getElementById('noResults') as HTMLElement;
+
+    function filterCourses() {
+      if (!searchInput || !categoryFilter || !levelFilter || !noResults) return;
+
+      const searchTerm = searchInput.value.toLowerCase();
+      const selectedCategory = categoryFilter.value;
+      const selectedLevel = levelFilter.value;
+
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const title = (card.getAttribute('data-title') || '').toLowerCase();
+        const desc = (card.getAttribute('data-description') || '').toLowerCase();
+        const tags = (card.getAttribute('data-tags') || '').toLowerCase();
+        const category = card.getAttribute('data-category') || '';
+        const level = card.getAttribute('data-level') || '';
+
+        const matchesSearch =
+          title.includes(searchTerm) ||
+          desc.includes(searchTerm) ||
+          tags.includes(searchTerm);
+
+        const matchesCategory =
+          selectedCategory === 'all' ||
+          category === selectedCategory;
+
+        const matchesLevel =
+          selectedLevel === 'all' ||
+          level === selectedLevel;
+
+        if (matchesSearch && matchesCategory && matchesLevel) {
+          card.style.display = 'flex';
+          visibleCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+
+    searchInput?.addEventListener('input', filterCourses);
+    categoryFilter?.addEventListener('change', filterCourses);
+    levelFilter?.addEventListener('change', filterCourses);
+  });
+</script>
+```

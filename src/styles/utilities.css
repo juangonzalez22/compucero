@@ -1,0 +1,193 @@
+/* ==========================================================
+ * LAYOUT
+ * ========================================================== */
+
+.container {
+  width: min(100% - 2rem, var(--container));
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: var(--space-9);
+}
+
+.full-height {
+  min-height: 100vh;
+}
+
+
+
+
+
+/* ==========================================================
+ * FLOW
+ * Espaciado vertical automático
+ * ========================================================== */
+
+.flow > * + * {
+  margin-top: var(--flow-space, var(--space-5));
+}
+
+.flow-sm {
+  --flow-space: var(--space-3);
+}
+
+.flow-lg {
+  --flow-space: var(--space-7);
+}
+
+
+
+
+
+/* ==========================================================
+ * FLEX
+ * ========================================================== */
+
+.flex {
+  display: flex;
+}
+
+.inline-flex {
+  display: inline-flex;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+
+
+
+
+/* ==========================================================
+ * ALIGNMENT
+ * ========================================================== */
+
+.center {
+  display: grid;
+  place-items: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.items-start {
+  align-items: flex-start;
+}
+
+.items-end {
+  align-items: flex-end;
+}
+
+
+
+
+
+/* ==========================================================
+ * GAP
+ * ========================================================== */
+
+.gap-1 { gap: var(--space-1); }
+.gap-2 { gap: var(--space-2); }
+.gap-3 { gap: var(--space-3); }
+.gap-4 { gap: var(--space-4); }
+.gap-5 { gap: var(--space-5); }
+.gap-6 { gap: var(--space-6); }
+
+
+
+
+
+/* ==========================================================
+ * GRID
+ * ========================================================== */
+
+.grid {
+  display: grid;
+}
+
+.grid-2 {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.grid-3 {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.grid-auto {
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
+
+
+
+
+
+/* ==========================================================
+ * WIDTH
+ * ========================================================== */
+
+.w-full {
+  width: 100%;
+}
+
+.max-content {
+  max-width: 72ch;
+}
+
+
+
+
+
+/* ==========================================================
+ * TEXT
+ * ========================================================== */
+
+.text-center {
+  text-align: center;
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-soft {
+  color: var(--text-soft);
+}
+
+
+
+
+
+/* ==========================================================
+ * VISIBILITY
+ * ========================================================== */
+
+.hidden {
+  display: none;
+}

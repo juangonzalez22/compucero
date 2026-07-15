@@ -1,0 +1,81 @@
+---
+interface Lesson {
+  title: string;
+  slug: string;
+  moduleSlug: string;
+  moduleTitle: string;
+}
+
+interface Props {
+  prev?: Lesson;
+  next?: Lesson;
+  currentModuleSlug: string;
+  courseSlug: string;
+}
+
+const {
+  prev,
+  next,
+  currentModuleSlug,
+  courseSlug,
+} = Astro.props;
+---
+
+<nav
+  class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full"
+  aria-label="Navegación entre lecciones"
+>
+  {
+    prev ? (
+      <a
+        href={`/${courseSlug}/${prev.moduleSlug}/${prev.slug}`}
+        class="group flex flex-col items-start p-5 md:p-6 rounded-2xl border border-neutral-800 bg-neutral-900/40 hover:bg-neutral-800/60 hover:border-neutral-700 transition-all no-underline"
+      >
+        <span class="text-[0.65rem] font-bold text-neutral-500 uppercase tracking-widest mb-2 group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
+          <span class="text-lg leading-none mb-0.5">←</span> Lección anterior
+        </span>
+
+        <strong class="text-lg font-bold text-neutral-200 group-hover:text-white transition-colors line-clamp-2 text-left">
+          {prev.title}
+        </strong>
+
+        {
+          prev.moduleSlug !== currentModuleSlug && (
+            <span class="mt-4 inline-block max-w-full truncate text-[0.65rem] font-medium text-neutral-400 bg-neutral-950/50 border border-neutral-800/80 px-2.5 py-1.5 rounded-md uppercase tracking-wider">
+              Volver a: {prev.moduleTitle}
+            </span>
+          )
+        }
+      </a>
+    ) : (
+      <div class="hidden sm:block"></div>
+    )
+  }
+
+  {
+    next ? (
+      <a
+        href={`/${courseSlug}/${next.moduleSlug}/${next.slug}`}
+        class="group flex flex-col items-start sm:items-end text-left sm:text-right p-5 md:p-6 rounded-2xl border border-neutral-800 bg-neutral-900/40 hover:bg-neutral-800/60 hover:border-neutral-700 transition-all no-underline"
+      >
+        <span class="text-[0.65rem] font-bold text-neutral-500 uppercase tracking-widest mb-2 group-hover:text-blue-400 transition-colors flex items-center gap-1.5">
+          Siguiente lección <span class="text-lg leading-none mb-0.5 hidden sm:inline-block">→</span>
+        </span>
+
+        <strong class="text-lg font-bold text-neutral-200 group-hover:text-white transition-colors line-clamp-2 sm:text-right">
+          {next.title}
+        </strong>
+
+        {
+          next.moduleSlug !== currentModuleSlug && (
+            <span class="mt-4 inline-block max-w-full truncate text-[0.65rem] font-medium text-neutral-400 bg-neutral-950/50 border border-neutral-800/80 px-2.5 py-1.5 rounded-md uppercase tracking-wider">
+              Módulo: {next.moduleTitle}
+            </span>
+          )
+        }
+      </a>
+    ) : (
+      <div class="hidden sm:block"></div>
+    )
+  }
+</nav>

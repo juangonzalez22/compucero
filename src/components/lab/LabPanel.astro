@@ -1,0 +1,705 @@
+---
+
+---
+
+<div id="lab-panel" class="lab-panel" data-state="closed">
+  <div id="panel-resizer" class="panel-resizer"></div>
+
+  <div class="lab-inner">
+    <div class="lab-bar">
+      <div class="lab-tabs" id="lab-lang-tabs">
+        <button type="button" data-lang="web" class="lab-tab is-active">Web</button>
+        <button type="button" data-lang="python" class="lab-tab">Python</button>
+        <button type="button" data-lang="cpp" class="lab-tab">C++</button>
+      </div>
+
+      <div class="lab-subtabs" id="lab-web-subtabs">
+        <button type="button" data-file="html" class="lab-subtab is-active">HTML</button>
+        <button type="button" data-file="css" class="lab-subtab">CSS</button>
+        <button type="button" data-file="js" class="lab-subtab">JS</button>
+      </div>
+
+      <div class="lab-actions">
+        <button type="button" id="lab-run" class="lab-run">▶ Ejecutar</button>
+        <button type="button" id="lab-stop" class="lab-stop" hidden>■ Detener</button>
+        <button type="button" id="lab-close" class="lab-close" aria-label="Cerrar laboratorio">✕</button>
+      </div>
+    </div>
+
+    <div class="lab-body">
+      <div id="lab-editor-container" class="lab-editor">
+        <div class="lab-slot" data-slot="html"></div>
+        <div class="lab-slot" data-slot="css" hidden></div>
+        <div class="lab-slot" data-slot="js" hidden></div>
+        <div class="lab-slot" data-slot="python" hidden></div>
+        <div class="lab-slot" data-slot="cpp" hidden></div>
+      </div>
+
+      <div id="vertical-resizer" class="vertical-resizer"></div>
+
+      <div class="lab-output">
+        <iframe id="lab-web-frame" class="lab-frame" sandbox="allow-scripts"></iframe>
+        
+        <div id="lab-term-console" class="lab-console" hidden>
+          
+          <div id="lab-term-stdin-wrapper" class="stdin-wrapper" hidden>
+            <label for="lab-term-stdin">Entrada de datos (stdin):</label>
+            <textarea id="lab-term-stdin" placeholder="Escribe aquí los datos antes de ejecutar (ej. tu nombre y edad en líneas separadas)..."></textarea>
+          </div>
+
+          <pre id="lab-term-output">Presiona "Ejecutar" para ver el resultado.</pre>
+
+          <div id="lab-term-input-row" class="lab-input-row" hidden>
+            <span>&gt;</span>
+            <input id="lab-term-input" type="text" autocomplete="off" spellcheck="false" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { EditorView, basicSetup } from "codemirror";
+  import { html } from "@codemirror/lang-html";
+  import { css } from "@codemirror/lang-css";
+  import { javascript } from "@codemirror/lang-javascript";
+  import { python } from "@codemirror/lang-python";
+  import { cpp } from "@codemirror/lang-cpp";
+  import { oneDark } from "@codemirror/theme-one-dark";
+  import {
+    $isOpen,
+    $activeLanguage,
+    $activeWebFile,
+    $code,
+  } from "../../stores/labStore";
+  import type { WebFile, LabLanguage } from "../../stores/labStore";
+
+  let pyWorker: Worker | null = null;
+  let cppWorker: Worker | null = null;
+  
+  let workerReadyPromise: Promise<void> | null = null;
+  let resolveWorkerReady: (() => void) | null = null;
+  
+  let sharedBuffer: SharedArrayBuffer | null = null;
+  let sharedArray: Int32Array | null = null;
+
+  function initLab() {
+    const panel = document.getElementById("lab-panel");
+    if (!panel) return;
+
+    const langTabs = Array.from(document.querySelectorAll<HTMLButtonElement>("#lab-lang-tabs .lab-tab"));
+    const webSubtabsBar = document.getElementById("lab-web-subtabs")!;
+    const webSubtabs = Array.from(document.querySelectorAll<HTMLButtonElement>("#lab-web-subtabs .lab-subtab"));
+    const closeBtn = document.getElementById("lab-close")!;
+    const runBtn = document.getElementById("lab-run") as HTMLButtonElement;
+    const stopBtn = document.getElementById("lab-stop") as HTMLButtonElement;
+    const frame = document.getElementById("lab-web-frame") as HTMLIFrameElement;
+    
+    const termOutput = document.getElementById("lab-term-output")!;
+    const termConsole = document.getElementById("lab-term-console")!;
+    const termInputRow = document.getElementById("lab-term-input-row")!;
+    const termInput = document.getElementById("lab-term-input") as HTMLInputElement;
+    
+    // Referencias a la nueva caja de texto
+    const stdinWrapper = document.getElementById("lab-term-stdin-wrapper")!;
+    const stdinTextArea = document.getElementById("lab-term-stdin") as HTMLTextAreaElement;
+
+    const slots: Record<string, HTMLElement> = {
+      html: document.querySelector('[data-slot="html"]')!,
+      css: document.querySelector('[data-slot="css"]')!,
+      js: document.querySelector('[data-slot="js"]')!,
+      python: document.querySelector('[data-slot="python"]')!,
+      cpp: document.querySelector('[data-slot="cpp"]')!,
+    };
+
+    const langExt = { html, css, js: javascript, python, cpp } as const;
+    type LangKey = keyof typeof langExt;
+
+    const editors: Record<string, EditorView> = {};
+    (Object.keys(slots) as LangKey[]).forEach((key) => {
+      editors[key] = new EditorView({
+        doc: $code.get()[key],
+        extensions: [
+          basicSetup,
+          oneDark,
+          langExt[key](),
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) {
+              $code.setKey(key, update.state.doc.toString());
+            }
+          }),
+        ],
+        parent: slots[key],
+      });
+    });
+
+    function syncVisibility() {
+      const lang = $activeLanguage.get();
+      const webFile = $activeWebFile.get();
+
+      panel!.dataset.state = $isOpen.get() ? "open" : "closed";
+
+      langTabs.forEach((btn) => btn.classList.toggle("is-active", btn.dataset.lang === lang));
+      webSubtabsBar.hidden = lang !== "web";
+      webSubtabs.forEach((btn) => btn.classList.toggle("is-active", btn.dataset.file === webFile));
+
+      Object.entries(slots).forEach(([key, el]) => {
+        const visible = lang === "web" ? key === webFile : key === lang;
+        el.hidden = !visible;
+      });
+
+      frame.hidden = lang !== "web";
+      termConsole.hidden = lang === "web";
+      
+      // Mostrar la caja de STDIN solo para C++
+      stdinWrapper.hidden = lang !== "cpp";
+    }
+
+    langTabs.forEach((btn) => {
+      btn.addEventListener("click", () => $activeLanguage.set(btn.dataset.lang as LabLanguage));
+    });
+    webSubtabs.forEach((btn) => {
+      btn.addEventListener("click", () => $activeWebFile.set(btn.dataset.file as WebFile));
+    });
+    closeBtn.addEventListener("click", () => $isOpen.set(false));
+
+    function runWeb() {
+      const doc = `<!doctype html><html><head><style>${editors.css.state.doc}</style></head><body>${editors.html.state.doc}<script>${editors.js.state.doc}<\/script></body></html>`;
+      frame.srcdoc = doc;
+    }
+
+    function setRunningState(running: boolean) {
+      runBtn.hidden = running;
+      stopBtn.hidden = !running;
+    }
+
+    let hasOutput = false;
+
+    // --- LÓGICA DE PYTHON ---
+    function getPyWorker(): { worker: Worker; ready: Promise<void> } {
+      if (pyWorker && workerReadyPromise) {
+        return { worker: pyWorker, ready: workerReadyPromise };
+      }
+
+      const worker = new Worker("/py-worker.js", { type: "classic" });
+      pyWorker = worker;
+
+      workerReadyPromise = new Promise((resolve) => {
+        resolveWorkerReady = resolve;
+      });
+
+      worker.onmessage = handlePyWorkerMessage;
+
+      worker.onerror = (err) => {
+        if (!hasOutput) termOutput.textContent = "";
+        termOutput.textContent += `\n⚠️ Error del entorno Python: ${err.message}\n`;
+        setRunningState(false);
+        termInputRow.hidden = true;
+        pyWorker = null;
+        workerReadyPromise = null;
+      };
+
+      return { worker, ready: workerReadyPromise };
+    }
+
+    function handlePyWorkerMessage(event: MessageEvent) {
+      const { type, data } = event.data;
+      switch (type) {
+        case "ready":
+          resolveWorkerReady?.();
+          resolveWorkerReady = null;
+          break;
+        case "prompt":
+          if (!hasOutput) { termOutput.textContent = ""; hasOutput = true; }
+          termOutput.textContent += data;
+          termOutput.scrollTop = termOutput.scrollHeight;
+          break;
+        case "stdout":
+        case "stderr":
+          if (!hasOutput) { termOutput.textContent = ""; hasOutput = true; }
+          termOutput.textContent += data + "\n";
+          termOutput.scrollTop = termOutput.scrollHeight;
+          break;
+        case "input":
+          termInputRow.hidden = false;
+          termInput.focus();
+          break;
+        case "error":
+          if (!hasOutput) termOutput.textContent = "";
+          termOutput.textContent += data + "\n";
+          setRunningState(false);
+          termInputRow.hidden = true;
+          break;
+        case "done":
+          setRunningState(false);
+          termInputRow.hidden = true;
+          break;
+      }
+    }
+
+    async function runPython() {
+      termConsole.hidden = false;
+      hasOutput = false;
+      termInputRow.hidden = true;
+      setRunningState(true);
+
+      if (typeof window !== "undefined" && !window.crossOriginIsolated) {
+        termOutput.textContent = "⚠️ Error Crítico: Tu navegador bloqueó la memoria compartida.\nPara usar input() necesitas aislar el entorno agregando los headers COOP y COEP en astro.config.mjs.\n";
+        setRunningState(false);
+        return;
+      }
+
+      if (!sharedBuffer) {
+        sharedBuffer = new SharedArrayBuffer(4096);
+        sharedArray = new Int32Array(sharedBuffer);
+      }
+      
+      if (sharedArray) {
+        Atomics.store(sharedArray, 0, 0);
+      }
+
+      const isFirstLoad = !pyWorker;
+      termOutput.textContent = isFirstLoad ? "Cargando entorno Python...\n" : "";
+
+      const { worker, ready } = getPyWorker();
+      await ready;
+      termOutput.textContent = "";
+      
+      worker.postMessage({
+        type: "run",
+        code: editors.python.state.doc.toString(),
+        buffer: sharedBuffer
+      });
+    }
+
+    function stopPython() {
+      pyWorker?.terminate();
+      pyWorker = null;
+      workerReadyPromise = null;
+      resolveWorkerReady = null;
+      termOutput.textContent += "\n⏹ Ejecución detenida.\n";
+      termInputRow.hidden = true;
+      setRunningState(false);
+    }
+
+    // --- LÓGICA DE C++ ---
+    function getCppWorker() {
+      if (cppWorker) return cppWorker;
+
+      cppWorker = new Worker("/cpp-worker.js", { type: "classic" });
+      cppWorker.onmessage = (event) => {
+        const { type, data } = event.data;
+        switch(type) {
+          case "ready":
+            break;
+          case "stdout":
+            if (!hasOutput) { termOutput.textContent = ""; hasOutput = true; }
+            termOutput.textContent += data;
+            termOutput.scrollTop = termOutput.scrollHeight;
+            break;
+          case "done":
+            termOutput.textContent += data + "\n";
+            setRunningState(false);
+            break;
+          case "error":
+            if (!hasOutput) termOutput.textContent = "";
+            termOutput.textContent += data + "\n";
+            setRunningState(false);
+            break;
+        }
+      };
+
+      cppWorker.onerror = (err) => {
+        if (!hasOutput) termOutput.textContent = "";
+        termOutput.textContent += `\n⚠️ Error del entorno C++: ${err.message}\n`;
+        setRunningState(false);
+        cppWorker = null;
+      };
+
+      return cppWorker;
+    }
+
+    async function runCpp() {
+      termConsole.hidden = false;
+      hasOutput = false;
+      termInputRow.hidden = true;
+      setRunningState(true);
+
+      termOutput.textContent = "";
+      
+      const worker = getCppWorker();
+      worker.postMessage({
+        type: "run",
+        code: editors.cpp.state.doc.toString(),
+        // Enviamos el texto que el usuario haya escrito en la caja de STDIN
+        stdin: stdinTextArea.value 
+      });
+    }
+
+    function stopCpp() {
+      cppWorker?.terminate();
+      cppWorker = null;
+      termOutput.textContent += "\n⏹ Ejecución de C++ detenida.\n";
+      setRunningState(false);
+    }
+
+    // --- MANEJO GLOBAL DE EVENTOS ---
+    stopBtn.addEventListener("click", () => {
+      const lang = $activeLanguage.get();
+      if (lang === "python") stopPython();
+      else if (lang === "cpp") stopCpp();
+    });
+
+    termInput.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+
+      const value = termInput.value;
+      termOutput.textContent += value + "\n";
+
+      if (sharedArray && $activeLanguage.get() === "python") {
+        sharedArray[1] = value.length;
+        for (let i = 0; i < value.length; i++) {
+          sharedArray[2 + i] = value.charCodeAt(i);
+        }
+        Atomics.store(sharedArray, 0, 1);
+        Atomics.notify(sharedArray, 0, 1);
+      }
+
+      termInput.value = "";
+      termInputRow.hidden = true;
+    });
+
+    runBtn.addEventListener("click", () => {
+      const lang = $activeLanguage.get();
+      if (lang === "web") runWeb();
+      else if (lang === "python") runPython();
+      else if (lang === "cpp") runCpp();
+    });
+
+    // --- LÓGICA DE RESIZE Y PERSISTENCIA ---
+    const panelResizer = document.getElementById("panel-resizer");
+    const verticalResizer = document.getElementById("vertical-resizer");
+    const editorContainer = document.getElementById("lab-editor-container");
+
+    const savedWidth = localStorage.getItem("lab-panel-width");
+    const savedHeight = localStorage.getItem("lab-editor-height");
+
+    if (savedWidth) {
+      panel.style.setProperty("--panel-width", `${savedWidth}px`);
+    }
+    if (savedHeight && editorContainer) {
+      editorContainer.style.flex = `0 0 ${savedHeight}%`;
+    }
+
+    let isResizingPanel = false;
+    let isResizingVertical = false;
+
+    if (panelResizer) {
+      panelResizer.addEventListener("mousedown", (e) => {
+        isResizingPanel = true;
+        panel.classList.add("is-dragging"); 
+        panelResizer.classList.add("is-resizing");
+        document.body.style.cursor = "ew-resize";
+        e.preventDefault();
+      });
+    }
+
+    if (verticalResizer) {
+      verticalResizer.addEventListener("mousedown", (e) => {
+        isResizingVertical = true;
+        verticalResizer.classList.add("is-resizing");
+        document.body.style.cursor = "ns-resize";
+        e.preventDefault();
+      });
+    }
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isResizingPanel && !isResizingVertical) return;
+
+      if (isResizingPanel) {
+        let newWidth = window.innerWidth - e.clientX;
+        const minWidth = 300;
+        const maxWidth = window.innerWidth * 0.9;
+
+        if (newWidth < minWidth) newWidth = minWidth;
+        if (newWidth > maxWidth) newWidth = maxWidth;
+
+        panel.style.setProperty("--panel-width", `${newWidth}px`);
+      }
+
+      if (isResizingVertical && editorContainer) {
+        const labBody = document.querySelector(".lab-body");
+        if (!labBody) return;
+        
+        const bodyRect = labBody.getBoundingClientRect();
+        let newHeightPercent = ((e.clientY - bodyRect.top) / bodyRect.height) * 100;
+
+        if (newHeightPercent < 10) newHeightPercent = 10;
+        if (newHeightPercent > 90) newHeightPercent = 90;
+
+        editorContainer.style.flex = `0 0 ${newHeightPercent}%`;
+      }
+    };
+
+    const onMouseUp = () => {
+      if (isResizingPanel) {
+        isResizingPanel = false;
+        panel.classList.remove("is-dragging");
+        panelResizer?.classList.remove("is-resizing");
+        
+        const currentWidth = panel.style.getPropertyValue("--panel-width").replace("px", "");
+        if (currentWidth) localStorage.setItem("lab-panel-width", currentWidth);
+      }
+      
+      if (isResizingVertical && editorContainer) {
+        isResizingVertical = false;
+        verticalResizer?.classList.remove("is-resizing");
+        
+        const flexValue = editorContainer.style.flex;
+        const currentHeight = flexValue.split(" ").pop()?.replace("%", "");
+        if (currentHeight) localStorage.setItem("lab-editor-height", currentHeight);
+      }
+      
+      document.body.style.cursor = "default";
+    };
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+
+    const unsubs = [
+      $isOpen.subscribe(syncVisibility),
+      $activeLanguage.subscribe(syncVisibility),
+      $activeWebFile.subscribe(syncVisibility),
+      $isOpen.subscribe((open) => {
+        if (!open && !stopBtn.hidden) {
+          const lang = $activeLanguage.get();
+          if (lang === "python") stopPython();
+          else if (lang === "cpp") stopCpp();
+        }
+      }),
+      () => document.removeEventListener("mousemove", onMouseMove),
+      () => document.removeEventListener("mouseup", onMouseUp),
+    ];
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => unsubs.forEach((fn) => fn()),
+      { once: true },
+    );
+  }
+
+  document.addEventListener("astro:before-swap", () => {
+    pyWorker?.terminate();
+    pyWorker = null;
+    workerReadyPromise = null;
+    resolveWorkerReady = null;
+
+    cppWorker?.terminate();
+    cppWorker = null;
+  });
+
+  document.addEventListener("astro:page-load", initLab);
+</script>
+
+<style>
+  .lab-panel {
+    --panel-width: min(520px, 90vw);
+    flex-shrink: 0;
+    width: 0;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    transition: width var(--transition);
+    order: 2;
+  }
+  
+  .lab-panel.is-dragging {
+    transition: none;
+  }
+
+  .lab-panel[data-state="open"] {
+    width: var(--panel-width);
+  }
+  
+  .lab-inner {
+    width: 100%; 
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .panel-resizer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+    cursor: ew-resize;
+    background: transparent;
+    z-index: 50;
+  }
+  .panel-resizer:hover, .panel-resizer.is-resizing {
+    background: var(--primary);
+  }
+
+  .lab-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .lab-tabs,
+  .lab-subtabs,
+  .lab-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .lab-actions {
+    margin-left: auto;
+  }
+  .lab-tab,
+  .lab-subtab,
+  .lab-run,
+  .lab-stop,
+  .lab-close {
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    padding: var(--space-1) var(--space-3);
+    cursor: pointer;
+  }
+  .lab-tab.is-active,
+  .lab-subtab.is-active {
+    color: var(--text);
+    background: var(--surface-hover);
+    border-color: var(--border);
+  }
+  .lab-run {
+    color: var(--primary);
+    border-color: var(--primary-soft);
+  }
+  .lab-stop {
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  .lab-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .lab-editor {
+    flex: 0 0 50%;
+    min-height: 100px;
+    overflow: auto;
+  }
+
+  .vertical-resizer {
+    height: 6px;
+    cursor: ns-resize;
+    background: var(--border);
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .vertical-resizer:hover, .vertical-resizer.is-resizing {
+    background: var(--primary);
+  }
+
+  .lab-output {
+    flex: 1;
+    min-height: 100px;
+    overflow: auto;
+  }
+  .lab-slot {
+    height: 100%;
+  }
+  .lab-frame,
+  .lab-console {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    margin: 0;
+    background: var(--bg);
+    color: var(--text-soft);
+    font-family: var(--font-code);
+    font-size: 0.85rem;
+    padding: var(--space-3);
+    box-sizing: border-box;
+    white-space: pre-wrap;
+    overflow: auto;
+  }
+
+  .lab-console {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lab-console pre {
+    flex: 1;
+    margin: 0;
+    overflow: auto;
+  }
+  
+  /* ESTILOS DE LA NUEVA CAJA DE STDIN */
+  .stdin-wrapper {
+    display: flex;
+    flex-direction: column;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .stdin-wrapper label {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-bottom: var(--space-1);
+  }
+  .stdin-wrapper textarea {
+    background: rgba(0, 0, 0, 0.2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: var(--font-code);
+    font-size: 0.85rem;
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    resize: vertical;
+    min-height: 50px;
+    outline: none;
+  }
+  .stdin-wrapper textarea:focus {
+    border-color: var(--primary);
+  }
+
+  .lab-input-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-top: 1px solid var(--border);
+    padding: 0.5rem;
+  }
+
+  .lab-input-row span {
+    color: var(--primary);
+    font-family: var(--font-code);
+  }
+
+  .lab-input-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--font-code);
+    font-size: 0.9rem;
+  }
+</style>

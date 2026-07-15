@@ -1,0 +1,22 @@
+---
+interface Props {
+  placeholder?: string;
+  class?: string;
+}
+
+const {
+  placeholder = "Buscar cursos, lecciones o tecnologías…",
+  class: className = "",
+} = Astro.props;
+---
+
+<form
+  role="search"
+  class:list={["search", className]}
+>
+  <input
+    type="search"
+    placeholder={placeholder}
+    aria-label="Buscar"
+  />
+</form>

@@ -1,11 +1,69 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
-
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import Layout from "../layouts/Layout.astro";
+import Section from "../components/ui/Section.astro";
+import Button from "../components/ui/Button.astro";
 ---
 
-<Layout>
-	<Welcome />
+<Layout title="CompuCero">
+  <Section>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+      
+      <div class="hero text-left flex flex-col items-start">
+        
+        <p 
+          class="hero__eyebrow animate-hidden" 
+          data-animation="fade-up"
+          style="animation-delay: 0ms;"
+        >
+          Proyecto educativo abierto
+        </p>
+
+        <h1 
+          class="hero__title animate-hidden" 
+          data-animation="fade-up"
+          style="animation-delay: 100ms;"
+        >
+          Aprende computación
+          <br />
+          desde cero.
+        </h1>
+
+        <p 
+          class="hero__description animate-hidden" 
+          data-animation="fade-up"
+          style="animation-delay: 200ms;"
+        >
+          Cursos gratuitos sobre programación, sistemas operativos,
+          informática y tecnologías de la información, construidos desde
+          sus fundamentos.
+        </p>
+
+        <div 
+          class="hero__actions animate-hidden" 
+          data-animation="fade-up"
+          style="animation-delay: 300ms;"
+        >
+          <Button href="/cursos">
+            Explorar cursos
+          </Button>
+        </div>
+
+      </div>
+
+      <div 
+        class="relative w-full flex justify-center lg:justify-end mt-12 lg:mt-0 animate-hidden"
+        data-animation="fade-in"
+        style="animation-delay: 400ms;"
+      >
+        <div class="absolute -inset-2 bg-gradient-to-tr from-blue-600/20 to-cyan-500/10 rounded-2xl blur-3xl opacity-70 z-0"></div>
+        
+        <img 
+          src="/landing.png" 
+          alt="Vista de la plataforma CompuCero" 
+          class="relative z-10 w-full max-w-[600px] h-auto rounded-xl shadow-2xl border border-zinc-800 object-cover"
+        />
+      </div>
+
+    </div>
+  </Section>
 </Layout>

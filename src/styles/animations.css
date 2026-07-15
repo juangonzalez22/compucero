@@ -1,0 +1,114 @@
+/* ==========================================================
+ * TRANSITIONS
+ * ========================================================== */
+
+.transition {
+  transition: all var(--transition);
+}
+
+.transition-fast {
+  transition: all var(--transition-fast);
+}
+
+/* ==========================================================
+ * HOVER LIFT
+ * ========================================================== */
+
+.hover-lift {
+  transition:
+    transform var(--transition),
+    border-color var(--transition),
+    background-color var(--transition);
+}
+
+.hover-lift:hover {
+  transform: translateY(-2px);
+}
+
+/* ==========================================================
+ * HOVER SCALE
+ * ========================================================== */
+
+.hover-scale {
+  transition: transform var(--transition);
+}
+
+.hover-scale:hover {
+  transform: scale(1.02);
+}
+
+/* ==========================================================
+ * ANIMATION STATES
+ * ========================================================== */
+
+/* Clase base que el JS buscará para aplicar las animaciones */
+.animate-hidden {
+  opacity: 0;
+}
+
+/* ==========================================================
+ * FADE IN
+ * ========================================================== */
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fade-in {
+  /* Usamos 'both' para que el opacity: 0 se aplique durante el delay, evitando parpadeos */
+  animation: fade-in .35s ease both;
+}
+
+/* ==========================================================
+ * FADE UP
+ * ========================================================== */
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-up {
+  /* Usamos 'both' para que el opacity: 0 y el translate se apliquen durante el delay */
+  animation: fade-up .45s ease both;
+}
+
+/* ==========================================================
+ * SPIN
+ * ========================================================== */
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+/* ==========================================================
+ * ACCESSIBILITY
+ * ========================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,39 @@
+---
+interface Props {
+  href?: string;
+  class?: string;
+  disabled?: boolean;
+  target?: "_blank" | "_self";
+  rel?: string;
+}
+
+const {
+  href,
+  class: className = "",
+  disabled = false,
+  target,
+  rel,
+} = Astro.props;
+---
+
+{
+  href ? (
+    <a
+      href={href}
+      target={target}
+      rel={rel}
+      aria-disabled={disabled}
+      class:list={["button", className]}
+    >
+      <slot />
+    </a>
+  ) : (
+    <button
+      type="button"
+      disabled={disabled}
+      class:list={["button", className]}
+    >
+      <slot />
+    </button>
+  )
+}

@@ -1,0 +1,113 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import { getCollection } from "astro:content";
+
+export async function getStaticPaths() {
+    const courses = await getCollection("courses");
+    const modules = await getCollection("modules");
+
+    return modules.map((mod) => {
+        const modCourse = courses.find((c) => c.data.slug === mod.data.course);
+
+        return {
+            params: {
+                course: modCourse?.data.slug,
+                module: mod.data.slug,
+            },
+            props: { mod, course: modCourse },
+        };
+    });
+}
+
+const { mod, course } = Astro.props;
+
+const allLessons = await getCollection("lessons");
+
+// Filtramos y ORDENAMOS las lecciones por su número de 'order'
+const moduleLessons = allLessons
+    .filter((lesson) => lesson.data.module === mod.data.slug)
+    .sort((a, b) => a.data.order - b.data.order);
+---
+
+<Layout title={`${mod.data.title} - CompuCero`}>
+    <main class="max-w-4xl mx-auto px-4 py-12 md:px-8">
+        
+        <a 
+            href={`/${course?.data.slug}`} 
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 hover:border-neutral-700 transition-colors mb-10 text-sm font-medium text-neutral-400 hover:text-neutral-200 no-underline"
+        >
+            <span class="text-lg leading-none mb-0.5">←</span> Volver al curso: {course?.data.title}
+        </a>
+
+        <header class="mb-12">
+            <div class="flex items-center gap-3 mb-4">
+                <span class="bg-blue-500/10 border border-blue-500/20 text-blue-400 font-bold px-3 py-1 rounded-md text-xs uppercase tracking-wider">
+                    Módulo
+                </span>
+                <span class="text-neutral-500 font-medium text-sm">
+                    {moduleLessons.length} lecciones
+                </span>
+            </div>
+            <h1 class="text-4xl md:text-5xl font-bold text-white tracking-tight">
+                {mod.data.title}
+            </h1>
+        </header>
+
+        <div class="flex flex-col gap-4">
+            {moduleLessons.map((lesson, index) => {
+                // 1. Extraemos el texto crudo del Markdown
+                const rawText = lesson.body || "";
+                
+                // 2. Limpiamos símbolos comunes de Markdown (#, *, >, -, `, \n)
+                const cleanText = rawText.replace(/[#*`>\-\n]/g, ' ').replace(/\s+/g, ' ').trim();
+                
+                // 3. Recortamos a 120 caracteres y añadimos puntos suspensivos
+                const excerpt = cleanText.length > 120 ? cleanText.substring(0, 120) + '...' : cleanText;
+
+                return (
+                    <a
+                        href={`/${course?.data.slug}/${mod.data.slug}/${lesson.data.slug}`}
+                        class="group p-5 md:p-6 bg-neutral-900/40 border border-neutral-800/60 rounded-2xl hover:bg-neutral-800/60 hover:border-neutral-700 transition-all duration-300 flex flex-col sm:flex-row gap-5 md:gap-6 no-underline"
+                    >
+                        <div class="shrink-0">
+                            <div class="w-12 h-12 rounded-xl bg-neutral-800 border border-neutral-700 text-neutral-400 flex items-center justify-center font-bold text-xl group-hover:bg-blue-500/20 group-hover:border-blue-500/30 group-hover:text-blue-400 transition-colors">
+                                {index + 1}
+                            </div>
+                        </div>
+
+                        <div class="flex-1 flex flex-col justify-center min-w-0">
+                            <h3 class="text-xl font-bold text-neutral-200 mb-2 group-hover:text-white transition-colors truncate md:whitespace-normal">
+                                {lesson.data.title}
+                            </h3>
+                            
+                            <p class="text-sm text-neutral-400 mb-4 leading-relaxed line-clamp-2">
+                                {excerpt || "Explora el contenido completo de esta lección para aprender más detalles."}
+                            </p>
+
+                            <div class="flex flex-wrap items-center gap-2.5 mt-auto">
+                                {lesson.data.duration && (
+                                    <span class="flex items-center gap-1.5 text-xs font-medium text-neutral-400 bg-neutral-900/80 border border-neutral-800 px-2.5 py-1.5 rounded-md">
+                                        <svg class="w-3.5 h-3.5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                        </svg>
+                                        {lesson.data.duration}
+                                    </span>
+                                )}
+                                
+                                {lesson.data.tags && lesson.data.tags.slice(0, 3).map(tag => (
+                                    <span class="text-[0.65rem] font-medium uppercase tracking-widest text-neutral-500 bg-neutral-900/50 border border-neutral-800/80 px-2.5 py-1.5 rounded-md">
+                                        {tag}
+                                    </span>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div class="shrink-0 hidden sm:flex items-center justify-center text-neutral-600 group-hover:text-blue-400 transition-colors">
+                            <span class="text-xl group-hover:translate-x-1 transition-transform">→</span>
+                        </div>
+                    </a>
+                );
+            })}
+        </div>
+    </main>
+</Layout>s

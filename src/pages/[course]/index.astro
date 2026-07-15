@@ -1,0 +1,207 @@
+ ---
+import Layout from "../../layouts/Layout.astro";
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+
+export async function getStaticPaths() {
+    const courses = await getCollection("courses");
+    return courses.map((course) => ({
+        params: { course: course.data.slug },
+        props: { course },
+    }));
+}
+
+const { course } = Astro.props;
+
+const allModules = await getCollection("modules");
+const allLessons = await getCollection("lessons");
+
+const courseModules = allModules
+    .filter((mod) => mod.data.course === course.data.slug)
+    .sort((a, b) => a.data.order - b.data.order);
+
+// Reutilizamos la paleta de colores para los niveles
+const levelColors: Record<string, string> = {
+  'Básico': 'bg-green-500/10 text-green-400 border-green-500/20',
+  'Intermedio': 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+  'Avanzado': 'bg-red-500/10 text-red-400 border-red-500/20',
+};
+
+const currentLevelColor =
+    levelColors[course.data.level] ||
+    'bg-neutral-800 text-neutral-300 border-neutral-700';
+---
+
+<Layout title={`${course.data.title} - CompuCero`}>
+    <main class="max-w-4xl mx-auto py-8 px-4 md:px-8">
+
+        <div
+            class="w-full h-48 md:h-72 bg-neutral-900 rounded-3xl overflow-hidden border border-neutral-800/50 relative animate-hidden"
+            data-animation="fade-in"
+            style="animation-delay: 0ms;"
+        >
+            {course.data.banner ? (
+                <Image
+                    src={course.data.banner}
+                    alt={`Banner de ${course.data.title}`}
+                    class="w-full h-full object-cover opacity-90"
+                />
+            ) : (
+                <div class="w-full h-full bg-gradient-to-tr from-neutral-800 to-neutral-700"></div>
+            )}
+        </div>
+
+        <div class="px-4 md:px-8">
+
+            <div
+                class="w-24 h-24 md:w-32 md:h-32 -mt-12 md:-mt-16 mb-6 relative z-10 flex items-center justify-start animate-hidden"
+                data-animation="fade-up"
+                style="animation-delay: 100ms;"
+            >
+                {course.data.icon ? (
+                    <Image
+                        src={course.data.icon}
+                        alt={`Ícono de ${course.data.title}`}
+                        class="w-full h-full object-contain drop-shadow-2xl"
+                    />
+                ) : (
+                    <span class="text-6xl drop-shadow-2xl">💻</span>
+                )}
+            </div>
+
+            <header
+                class="mb-16 animate-hidden"
+                data-animation="fade-up"
+                style="animation-delay: 200ms;"
+            >
+                <div class="flex items-center gap-3 mb-4">
+                    <span class={`text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-md border ${currentLevelColor}`}>
+                        {course.data.level}
+                    </span>
+
+                    <span class="text-xs font-medium text-blue-400/80 uppercase tracking-widest flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"
+                            />
+                        </svg>
+
+                        {course.data.category}
+                    </span>
+                </div>
+
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight text-white mb-4 leading-tight">
+                    {course.data.title}
+                </h1>
+
+                <p class="text-lg md:text-xl text-neutral-400 leading-relaxed max-w-3xl mb-6">
+                    {course.data.description}
+                </p>
+
+                {course.data.tags && course.data.tags.length > 0 && (
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        {course.data.tags.map(tag => (
+                            <span class="text-xs font-medium bg-neutral-900/50 text-neutral-400 px-3 py-1.5 rounded-lg border border-neutral-800/80">
+                                {tag}
+                            </span>
+                        ))}
+                    </div>
+                )}
+            </header>
+
+            <div class="flex flex-col gap-12">
+
+                {courseModules.map((mod) => {
+                    const moduleLessons = allLessons
+                        .filter((lesson) => lesson.data.module === mod.data.slug)
+                        .sort((a, b) => a.data.order - b.data.order);
+
+                    return (
+                        <section
+                            class="flex flex-col animate-hidden"
+                            data-animation="fade-up"
+                            style={`animation-delay: ${300 + mod.data.order * 100}ms;`}
+                        >
+                            <h2 class="text-xl md:text-2xl font-semibold text-neutral-100 mb-4 flex items-center gap-3 px-2">
+                                <span class="w-1 h-6 bg-blue-500/80 rounded-full inline-block"></span>
+                                {mod.data.title}
+                            </h2>
+
+                            <ul class="flex flex-col">
+                                {moduleLessons.map((lesson, index) => (
+                                    <li class="group">
+                                        <a
+                                            href={`/${course.data.slug}/${mod.data.slug}/${lesson.data.slug}`}
+                                            class={`flex items-center gap-4 p-4 md:px-5 md:py-5 rounded-xl transition-all no-underline hover:bg-neutral-800/30 ${
+                                                index !== moduleLessons.length - 1
+                                                    ? 'border-b border-neutral-800/50 rounded-b-none'
+                                                    : ''
+                                            }`}
+                                        >
+                                            <div class="w-9 h-9 rounded-full bg-neutral-800 border border-neutral-700 group-hover:bg-blue-500/20 group-hover:border-blue-500/30 flex items-center justify-center shrink-0 transition-colors">
+                                                <svg
+                                                    class="w-4 h-4 text-blue-400 group-hover:text-blue-300 transition-colors pl-0.5"
+                                                    fill="currentColor"
+                                                    viewBox="0 0 24 24"
+                                                >
+                                                    <path d="M8 5v14l11-7z"/>
+                                                </svg>
+                                            </div>
+
+                                            <div class="flex-1 min-w-0 flex flex-col gap-1">
+                                                <span class="font-medium text-neutral-300 group-hover:text-white transition-colors truncate md:whitespace-normal">
+                                                    {lesson.data.title}
+                                                </span>
+
+                                                {lesson.data.tags && lesson.data.tags.length > 0 && (
+                                                    <div class="flex gap-2 flex-wrap mt-0.5">
+                                                        {lesson.data.tags.map(tag => (
+                                                            <span class="text-[0.65rem] font-medium text-neutral-500 uppercase tracking-widest">
+                                                                #{tag}
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <div class="flex items-center gap-5 shrink-0 pl-2">
+                                                {lesson.data.duration && (
+                                                    <span class="text-sm font-medium text-neutral-500 flex items-center gap-1.5 hidden md:flex">
+                                                        <svg
+                                                            class="w-4 h-4 opacity-70"
+                                                            fill="none"
+                                                            viewBox="0 0 24 24"
+                                                            stroke="currentColor"
+                                                        >
+                                                            <path
+                                                                stroke-linecap="round"
+                                                                stroke-linejoin="round"
+                                                                stroke-width="2"
+                                                                d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                                                            />
+                                                        </svg>
+
+                                                        {lesson.data.duration}
+                                                    </span>
+                                                )}
+
+                                                <span class="text-neutral-600 group-hover:translate-x-1 group-hover:text-blue-400 transition-transform">
+                                                    →
+                                                </span>
+                                            </div>
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </section>
+                    );
+                })}
+
+            </div>
+        </div>
+    </main>
+</Layout>
+```

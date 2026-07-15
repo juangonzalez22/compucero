@@ -1,0 +1,16 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<nav
+  class:list={["breadcrumbs", className]}
+  aria-label="Ruta de navegación"
+>
+  <ol class="breadcrumbs__list">
+    <slot />
+  </ol>
+</nav>|

@@ -1,0 +1,122 @@
+---
+import Layout from "../../../layouts/Layout.astro";
+import LessonNavigation from "../../../components/course/LessonNavigation.astro";
+import { getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
+import type { InferGetStaticPropsType } from "astro";
+
+export async function getStaticPaths() {
+    const courses = await getCollection("courses");
+    const modules = await getCollection("modules");
+    const lessons = await getCollection("lessons");
+
+    return lessons.map((lesson) => {
+        const lessonModule = modules.find((m) => m.data.slug === lesson.data.module);
+        
+        if (!lessonModule) {
+            console.warn(`⚠️ ADVERTENCIA: La lección '${lesson.data.slug}' apunta al módulo '${lesson.data.module}', pero no se encontró ese módulo.`);
+        }
+
+        const lessonCourse = courses.find((c) => c.data.slug === lessonModule?.data.course);
+
+        if (lessonModule && !lessonCourse) {
+            console.warn(`⚠️ ADVERTENCIA: El módulo '${lessonModule.data.slug}' apunta al curso '${lessonModule.data.course}', pero no se encontró ese curso.`);
+        }
+
+        const courseModules = modules
+            .filter((m) => m.data.course === lessonCourse?.data.slug)
+            .sort((a, b) => a.data.order - b.data.order);
+
+        const sequence: { slug: string; title: string; moduleSlug: string; moduleTitle: string }[] = [];
+        
+        courseModules.forEach((mod) => {
+            const modLessons = lessons
+                .filter((l) => l.data.module === mod.data.slug)
+                .sort((a, b) => a.data.order - b.data.order);
+
+            modLessons.forEach((l) => {
+                sequence.push({
+                    slug: l.data.slug,
+                    title: l.data.title,
+                    moduleSlug: mod.data.slug,
+                    moduleTitle: mod.data.title,
+                });
+            });
+        });
+
+        const currentIndex = sequence.findIndex((item) => item.slug === lesson.data.slug);
+        const prev = currentIndex > 0 ? sequence[currentIndex - 1] : null;
+        const next = currentIndex > -1 && currentIndex < sequence.length - 1 ? sequence[currentIndex + 1] : null;
+
+        return {
+            params: {
+                course: lessonCourse?.data.slug || 'error-curso',
+                module: lessonModule?.data.slug || 'error-modulo',
+                lesson: lesson.data.slug,
+            },
+            props: { 
+                lesson, 
+                module: lessonModule, 
+                course: lessonCourse,
+                prev, 
+                next  
+            },
+        };
+    });
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { lesson, module, course, prev, next } = Astro.props as Props;
+const { Content } = await render(lesson);
+---
+
+<Layout title={`${lesson.data.title} - CompuCero`}>
+    <main class="max-w-3xl mx-auto py-10 px-4 md:px-8">
+        
+        <header class="mb-14 pb-8 border-b border-neutral-800/80">
+            
+            {course && (
+                <nav class="mb-10">
+                    <a 
+                        href={`/${course.data.slug}`} 
+                        class="inline-flex items-center gap-2 text-sm font-medium text-neutral-400 hover:text-neutral-200 transition-colors no-underline group"
+                    >
+                        <span class="text-blue-500 group-hover:-translate-x-1 transition-transform">←</span>
+                        Volver a {course.data.title}
+                    </a>
+                </nav>
+            )}
+
+            <div class="flex flex-col gap-3">
+                {module && (
+                    <div class="flex items-center gap-2.5">
+                        <span class="text-[0.65rem] font-bold uppercase tracking-widest text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-1 rounded">
+                            Módulo
+                        </span>
+                        <span class="text-sm font-medium text-neutral-400">
+                            {module.data.title}
+                        </span>
+                    </div>
+                )}
+
+                <h1 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight text-balance leading-[1.15]">
+                    {lesson.data.title}
+                </h1>
+            </div>
+            
+        </header>
+        <article class="prose prose-invert prose-neutral max-w-none text-neutral-300 leading-relaxed prose-headings:text-neutral-200 prose-a:text-blue-400 hover:prose-a:text-blue-300 prose-code:bg-neutral-900 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:before:hidden prose-code:after:hidden prose-img:rounded-xl prose-img:border prose-img:border-neutral-800">
+            <Content />
+        </article>
+        
+        <div class="mt-20 pt-10 border-t border-neutral-800/80">
+            <LessonNavigation 
+                prev={prev || undefined} 
+                next={next || undefined} 
+                currentModuleSlug={module?.data.slug || ""} 
+                courseSlug={course?.data.slug || ""}
+            />
+        </div>
+    </main>
+</Layout>

@@ -1,0 +1,14 @@
+---
+interface Props {
+  class?: string;
+}
+
+const { class: className = "" } = Astro.props;
+---
+
+<aside
+  class:list={["sidebar", className]}
+  aria-label="Navegación del curso"
+>
+  <slot />
+</aside>

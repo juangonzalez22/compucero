@@ -1,23 +1,108 @@
+---
+import "../styles/global.css";
+import { ClientRouter } from "astro:transitions";
+
+import Container from "../components/ui/Container.astro";
+import Header from "../components/layout/Header.astro";
+import Footer from "../components/layout/Footer.astro";
+import LabPanel from "../components/lab/LabPanel.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "CompuCero",
+  description = "Aprende computación desde cero con cursos abiertos y gratuitos.",
+} = Astro.props;
+---
+
 <!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#0b0f19" />
+
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css"
+      integrity="sha384-n8MVd4RsNIBMW3Zksd/cgGfpkkyLRZymOBwlt6O4y32vT716Bq9htRkGgIyp2B7x"
+      crossorigin="anonymous"
+    />
+    <link rel="icon" href="/favicon.ico" />
+
+    <ClientRouter />
+
+    <title>
+      {title === "CompuCero" ? "CompuCero" : `${title} · CompuCero`}
+    </title>
+  </head>
+
+  <body>
+    <div class="app-shell">
+      <LabPanel />
+
+      <div class="app-content">
+        <Header />
+
+        <main>
+          <Container>
+            <slot />
+          </Container>
+        </main>
+
+        <Footer />
+      </div>
+    </div>
+
+    <script>
+      const setupAnimations = () => {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const target = entry.target as HTMLElement;
+
+              const animationClass = target.dataset.animation || 'fade-up';
+
+              target.classList.remove('animate-hidden');
+              target.classList.add(animationClass);
+
+              observer.unobserve(target);
+            }
+          });
+        }, {
+          threshold: 0.1,
+          rootMargin: "0px 0px -50px 0px"
+        });
+
+        const elementsToAnimate = document.querySelectorAll('.animate-hidden');
+        elementsToAnimate.forEach((el) => observer.observe(el));
+      };
+
+      setupAnimations();
+
+      document.addEventListener('astro:page-load', setupAnimations);
+    </script>
+  </body>
 </html>
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
+<style is:global>
+  .app-shell {
+    display: flex;
+    align-items: stretch;
+    min-height: 100vh;
+  }
+  .app-content {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .app-content main {
+    flex: 1;
+  }
 </style>

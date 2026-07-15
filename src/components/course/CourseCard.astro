@@ -1,0 +1,122 @@
+---
+import { Image } from "astro:assets";
+
+interface Props {
+  title: string;
+  description: string;
+  slug: string;
+  category: string;
+  level: string;
+  tags?: string[];
+  banner?: any; 
+  icon?: any;
+  index?: number; // 1. Añadimos esta propiedad para calcular el retraso
+}
+
+const { 
+  title, 
+  description, 
+  slug, 
+  category, 
+  level, 
+  tags = [], 
+  banner, 
+  icon,
+  index = 0 // 2. Valor por defecto en 0 por si no se pasa el prop
+} = Astro.props;
+
+const levelColors: Record<string, string> = {
+  'Básico': 'bg-green-500/10 text-green-400 border-green-500/20',
+  'Intermedio': 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
+  'Avanzado': 'bg-red-500/10 text-red-400 border-red-500/20',
+};
+
+const currentLevelColor = levelColors[level] || 'bg-zinc-800 text-zinc-300 border-zinc-700';
+
+// 3. Calculamos el retraso dinámico (100ms por cada posición en la grilla)
+const animationDelay = `${index * 100}ms`;
+---
+
+<div 
+  class="animate-hidden h-full" 
+  data-animation="fade-up" 
+  style={`animation-delay: ${animationDelay};`}
+>
+  <article 
+    class="course-card group relative flex flex-col h-full bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-zinc-600"
+    data-title={title.toLowerCase()}
+    data-description={description.toLowerCase()}
+    data-tags={tags.join(" ").toLowerCase()}
+    data-category={category}
+    data-level={level}
+  >
+    
+    <div class="relative h-32 w-full shrink-0 bg-zinc-950 border-b border-zinc-800/50">
+      {banner ? (
+        <Image 
+          src={banner} 
+          alt={`Banner de ${title}`} 
+          class="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+        />
+      ) : (
+        <div class="absolute inset-0 w-full h-full bg-gradient-to-tr from-zinc-800 to-zinc-700"></div>
+      )}
+    </div>
+
+    <div class="px-7 pb-7 flex flex-col flex-grow relative">
+      
+      <div class="w-[76px] h-[76px] -mt-10 mb-5 relative z-10 flex items-center justify-center">
+        {icon ? (
+          <Image 
+            src={icon} 
+            alt={title} 
+            class="w-full h-full object-contain drop-shadow-lg"
+          />
+        ) : (
+          <span class="text-5xl drop-shadow-lg">💻</span>
+        )}
+      </div>
+
+      <div class="flex flex-col gap-3">
+
+        <span class="text-[0.7rem] font-semibold text-zinc-400 uppercase tracking-widest flex items-center gap-1.5">
+          <svg class="w-4 h-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+          </svg>
+          {category}
+        </span>
+
+        <h3 class="text-xl font-bold text-white leading-snug group-hover:text-blue-300 transition-colors m-0">
+          {title}
+        </h3>
+
+        <div class="flex flex-wrap gap-2.5">
+          <span class={`text-[0.65rem] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-md border ${currentLevelColor}`}>
+            {level}
+          </span>
+          {tags.slice(0, 2).map((tag: unknown) => (
+            <span class="text-[0.65rem] font-medium bg-zinc-800 text-zinc-300 px-2.5 py-1.5 rounded-md border border-zinc-700">
+              {tag as string}
+            </span>
+          ))}
+        </div>
+
+        <p class="text-sm text-zinc-400 line-clamp-2 leading-relaxed">
+          {description}
+        </p>
+
+      </div>
+      
+      <div class="mt-6 pt-5 border-t border-zinc-800/60">
+        <a 
+          href={`/${slug}`} 
+          class="flex items-center justify-between w-full text-sm font-semibold text-zinc-300 hover:text-white transition-colors group/link"
+        >
+          <span>Ir al curso</span>
+          <span class="transform transition-transform group-hover/link:translate-x-1 text-zinc-500 group-hover/link:text-white">→</span>
+        </a>
+      </div>
+    </div>
+
+  </article>
+</div>

@@ -1,0 +1,322 @@
+/* ==========================================================
+ * PROSE
+ * ========================================================== */
+
+.prose {
+
+  width: min(100%, 72ch);
+
+  color: var(--text-soft);
+
+  line-height: 1.8;
+
+}
+
+
+
+
+
+/* ==========================================================
+ * HEADINGS
+ * ========================================================== */
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+
+  color: var(--text);
+
+  scroll-margin-top: 6rem;
+
+}
+
+.prose h2 {
+
+  margin-top: var(--space-9);
+
+  margin-bottom: var(--space-5);
+
+}
+
+.prose h3 {
+
+  margin-top: var(--space-8);
+
+  margin-bottom: var(--space-4);
+
+}
+
+.prose h4 {
+
+  margin-top: var(--space-6);
+
+  margin-bottom: var(--space-3);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * FLOW
+ * ========================================================== */
+
+.prose > * + * {
+
+  margin-top: var(--space-5);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * PARAGRAPHS
+ * ========================================================== */
+
+.prose p {
+
+  color: var(--text-soft);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * LINKS
+ * ========================================================== */
+
+.prose a {
+
+  color: var(--primary);
+
+  text-decoration: underline;
+
+  text-decoration-color: transparent;
+
+  text-underline-offset: .25em;
+
+  transition:
+    color var(--transition),
+    text-decoration-color var(--transition);
+
+}
+
+.prose a:hover {
+
+  text-decoration-color: currentColor;
+
+}
+
+
+
+
+
+/* ==========================================================
+ * STRONG
+ * ========================================================== */
+
+.prose strong {
+
+  color: var(--text);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * LISTS
+ * ========================================================== */
+
+.prose ul,
+.prose ol {
+
+  padding-left: 1.5rem;
+
+}
+
+.prose li + li {
+
+  margin-top: var(--space-2);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * INLINE CODE
+ * ========================================================== */
+
+.prose :not(pre) > code {
+
+  background: var(--surface);
+
+  border: 1px solid var(--border);
+
+  border-radius: var(--radius-sm);
+
+  color: var(--primary);
+
+  padding: .15rem .45rem;
+
+  font-size: .92em;
+
+}
+
+
+
+
+
+/* ==========================================================
+ * CODE BLOCKS
+ * ========================================================== */
+
+.prose pre {
+
+  overflow-x: auto;
+
+  background: var(--surface);
+
+  border: 1px solid var(--border);
+
+  border-radius: var(--radius-md);
+
+  padding: var(--space-5);
+
+}
+
+.prose pre code {
+
+  background: none;
+
+  border: 0;
+
+  padding: 0;
+
+  color: inherit;
+
+}
+
+
+
+
+
+/* ==========================================================
+ * BLOCKQUOTE
+ * ========================================================== */
+
+.prose blockquote {
+
+  margin-inline: 0;
+
+  padding-left: var(--space-5);
+
+  border-left: 3px solid var(--primary);
+
+  color: var(--text-muted);
+
+  font-style: italic;
+
+}
+
+
+
+
+
+/* ==========================================================
+ * HORIZONTAL RULE
+ * ========================================================== */
+
+.prose hr {
+
+  margin-block: var(--space-8);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * TABLES
+ * ========================================================== */
+
+.prose table {
+
+  width: 100%;
+
+  border-collapse: collapse;
+
+}
+
+.prose th {
+
+  text-align: left;
+
+  color: var(--text);
+
+  background: var(--surface);
+
+}
+
+.prose th,
+.prose td {
+
+  padding: .85rem 1rem;
+
+  border: 1px solid var(--border);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * IMAGES
+ * ========================================================== */
+
+.prose img {
+
+  border-radius: var(--radius-md);
+
+  border: 1px solid var(--border);
+
+}
+
+
+
+
+
+/* ==========================================================
+ * FIGURES
+ * ========================================================== */
+
+.prose figure {
+
+  margin: 0;
+
+}
+
+.prose figcaption {
+
+  margin-top: var(--space-3);
+
+  color: var(--text-muted);
+
+  text-align: center;
+
+  font-size: .9rem;
+
+}

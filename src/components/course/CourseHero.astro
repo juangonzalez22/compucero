@@ -1,0 +1,60 @@
+---
+import { Image } from "astro:assets";
+
+interface Props {
+  title: string;
+  description: string;
+  banner?: any;
+  icon?: any;
+}
+
+const {
+  title,
+  description,
+  banner,
+  icon,
+} = Astro.props;
+---
+
+<header class="course-hero">
+
+  <div class="course-hero__banner">
+
+    {
+      banner ? (
+        <Image
+          src={banner}
+          alt=""
+          class="course-hero__banner-image"
+        />
+      ) : (
+        <div class="course-hero__banner-placeholder" />
+      )
+    }
+
+  </div>
+
+  <div class="course-hero__content">
+
+    <div class="course-hero__icon">
+
+      {
+        icon ? (
+          <Image
+            src={icon}
+            alt=""
+          />
+        ) : (
+          <span>💻</span>
+        )
+      }
+
+    </div>
+
+    <h1>{title}</h1>
+
+    <p>{description}</p>
+
+  </div>
+
+</header>
